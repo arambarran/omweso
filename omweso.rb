@@ -1,0 +1,9 @@
+# Entry script: creates a MatchController, a Presentation(controller, $stdout) and a
+# PlayerInteraction(controller, presentation, $stdin, $stdout), then calls run().
+require_relative 'lib/match_controller'
+require_relative 'lib/presentation'
+require_relative 'lib/player_interaction'
+
+controller = MatchController.new
+presentation = Presentation.new(controller, $stdout)
+PlayerInteraction.new(controller, presentation, $stdin, $stdout).run
