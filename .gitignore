@@ -1,0 +1,3 @@
+*.pdf
+!/Client-Server Design Instructions.pdf
+*.DS_Store
