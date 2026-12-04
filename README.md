@@ -1,9 +1,23 @@
-# Omweso
+# WebOmweso
 
 **CIS*3260 F26 · Group 12**  
 Milestone 4: Client-Server Design
 
 A Ruby on Rails implementation of Omweso, a two-player strategy board game. Players join a game from separate browsers, arrange their seeds, and take turns sowing and capturing seeds on a shared board.
+
+## Local Setup
+
+- Ruby 3.3.10
+- Rails 7.2.3
+- SQLite
+
+```bash
+bundle install
+bin/rails db:prepare
+bin/rails server -p 36120
+```
+
+Open [localhost:36120](http://localhost:36120).
 
 ## Deployment
 
