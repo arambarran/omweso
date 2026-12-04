@@ -30,7 +30,9 @@ Open [localhost:36120](http://localhost:36120).
 
 ## Application Model
 
-Planned game logic location: `lib/omweso`
+- Game logic: `lib/omweso`
+- Rails loader: `config/initializers/omweso.rb`
+- Original terminal interface: `ruby omweso.rb`
 
 ## Code Source
 
