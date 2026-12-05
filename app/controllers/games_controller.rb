@@ -22,6 +22,7 @@ class GamesController < ApplicationController
     @started = @game.started?
     @starter = @game.starter
     @arranging = @started && !@match.next_arranger.nil?
+    @waiting_pit = @game.waiting_pit
   end
 
   def join
@@ -62,6 +63,43 @@ class GamesController < ApplicationController
     back_to_board("Arrangement", reject("the game is busy; please try again"))
   end
 
+  def move
+    reply = @game.with_lock do
+      @match = @game.match_controller
+      next reject("it is not your turn") unless my_turn?
+
+      pit = params[:pit].to_s.strip.downcase
+      result = @match.make_move(pit)
+      @game.move_records.create!(pit: pit) if accepted?(result)
+      result
+    end
+    back_to_board("Move", reply)
+  rescue ActiveRecord::StatementInvalid => error
+    raise unless error.cause.is_a?(SQLite3::BusyException)
+
+    back_to_board("Move", reject("the game is busy; please try again"))
+  end
+
+  def direction
+    reply = @game.with_lock do
+      @match = @game.match_controller
+      next reject("it is not your turn") unless my_turn?
+
+      choice = %w[normal reverse].include?(params[:direction]) ? params[:direction] : nil
+      result = @match.submit_direction(choice&.to_sym)
+      if accepted?(result)
+        move = @game.move_records.last
+        move.update!(directions: "#{move.directions} #{choice}".strip)
+      end
+      result
+    end
+    back_to_board("Direction", reply)
+  rescue ActiveRecord::StatementInvalid => error
+    raise unless error.cause.is_a?(SQLite3::BusyException)
+
+    back_to_board("Direction", reject("the game is busy; please try again"))
+  end
+
   private
 
   def load_game
@@ -81,11 +119,21 @@ class GamesController < ApplicationController
     return (@side ? :wait_for_opponent : :join) unless @game.started?
     return :watch if @side.nil?
 
-    if @match.board_state[:phase] == :preparing && @match.next_arranger == @side
-      return :arrange
-    end
+    state = @match.board_state
+    case state[:phase]
+    when :preparing
+      @match.next_arranger == @side ? :arrange : :wait
+    when :active
+      return :wait if state[:current_side] != @side
 
-    :wait
+      @game.waiting_pit ? :choose_direction : :move
+    else
+      :over
+    end
+  end
+
+  def my_turn?
+    @side && @side == @match.board_state&.dig(:current_side)
   end
 
   def rows_ok?(rows)

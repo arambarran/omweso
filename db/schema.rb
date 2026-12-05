@@ -10,10 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_05_001551) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_05_004806) do
   create_table "game_records", force: :cascade do |t|
     t.string "starter"
     t.string "north_seeds"
     t.string "south_seeds"
   end
+
+  create_table "move_records", force: :cascade do |t|
+    t.integer "game_record_id", null: false
+    t.string "pit", null: false
+    t.string "directions"
+    t.index ["game_record_id"], name: "index_move_records_on_game_record_id"
+  end
+
+  add_foreign_key "move_records", "game_records"
 end
