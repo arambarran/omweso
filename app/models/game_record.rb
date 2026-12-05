@@ -14,7 +14,13 @@ class GameRecord < ApplicationRecord
   def replay
     return MatchController.new unless started?
 
-    start_like_before
+    match = start_like_before
+    2.times do
+      side = match.next_arranger
+      seeds = side == :north ? north_seeds : south_seeds
+      match.submit_arrangement(side, seeds.split.map(&:to_i)) if seeds
+    end
+    match
   end
 
   # The unchanged facade chooses randomly; retry until the saved starter is chosen.
