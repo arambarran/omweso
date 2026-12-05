@@ -13,3 +13,8 @@
  *= require_tree .
  *= require_self
  */
+
+body { font-family: sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+.board { font-size: 14px; background: #f4f4f4; padding: 12px; overflow-x: auto; }
+.alert { color: #b00020; }
+.actions { display: flex; gap: 8px; }
