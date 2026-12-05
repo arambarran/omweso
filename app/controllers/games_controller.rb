@@ -16,6 +16,7 @@ class GamesController < ApplicationController
   end
 
   def show
+    @match = @game.match_controller
     @step = next_step
     @game_id = @game.id
     @started = @game.started?
@@ -27,7 +28,7 @@ class GamesController < ApplicationController
     joined = @game.with_lock do
       next false if @game.started? || @side
 
-      reply = @match.start_game
+      reply = @game.match_controller.start_game
       @game.update!(starter: reply[:starter].to_s)
       true
     end
@@ -40,11 +41,31 @@ class GamesController < ApplicationController
     redirect_to game_path(@game), alert: "The game is busy. Please try joining again."
   end
 
+  def arrange
+    rows = [ params[:first_row], params[:second_row] ].map { |row| row.to_s.split }
+    return back_to_board("Arrangement", reject("each row needs 8 whole numbers")) unless rows_ok?(rows)
+    return back_to_board("Arrangement", reject("you are not playing in this game")) if @side.nil?
+
+    seeds = rows.flatten.join(" ")
+    reply = @game.with_lock do
+      # Rebuild after locking so an approved arrangement cannot be overwritten.
+      result = @game.match_controller.submit_arrangement(@side, seeds.split.map(&:to_i))
+      if accepted?(result)
+        @game.update!(@side == :north ? { north_seeds: seeds } : { south_seeds: seeds })
+      end
+      result
+    end
+    back_to_board("Arrangement", reply)
+  rescue ActiveRecord::StatementInvalid => error
+    raise unless error.cause.is_a?(SQLite3::BusyException)
+
+    back_to_board("Arrangement", reject("the game is busy; please try again"))
+  end
+
   private
 
   def load_game
     @game = GameRecord.find(params[:id])
-    @match = @game.match_controller
     @side = seats[@game.id.to_s]&.to_sym
   end
 
@@ -58,7 +79,29 @@ class GamesController < ApplicationController
 
   def next_step
     return (@side ? :wait_for_opponent : :join) unless @game.started?
+    return :watch if @side.nil?
 
-    :watch
+    if @match.board_state[:phase] == :preparing && @match.next_arranger == @side
+      return :arrange
+    end
+
+    :wait
+  end
+
+  def rows_ok?(rows)
+    rows.all? { |row| row.size == 8 && row.all? { |n| n.match?(/\A\d+\z/) } }
+  end
+
+  def accepted?(reply)
+    reply[:kind] != :rejected
+  end
+
+  def reject(reason)
+    { kind: :rejected, reason: reason }
+  end
+
+  def back_to_board(what, reply)
+    flash[:alert] = "#{what} rejected: #{reply[:reason]}." unless accepted?(reply)
+    redirect_to game_path(@game)
   end
 end
