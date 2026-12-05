@@ -3,6 +3,8 @@
 class GameRecord < ApplicationRecord
   has_many :move_records, dependent: :destroy
 
+  broadcasts_refreshes_to ->(game) { "game_#{game.id}" }
+
   def started?
     !starter.nil?
   end
