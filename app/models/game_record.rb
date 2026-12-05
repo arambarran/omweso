@@ -1,6 +1,8 @@
 # Stores the actions needed to rebuild a game through MatchController.
 # The game logic already defines Game, so persistence uses GameRecord.
 class GameRecord < ApplicationRecord
+  has_many :move_records, dependent: :destroy
+
   def started?
     !starter.nil?
   end
@@ -9,9 +11,15 @@ class GameRecord < ApplicationRecord
     @match_controller ||= replay
   end
 
+  def waiting_pit
+    match_controller
+    @last_reply[:origin] if @last_reply && @last_reply[:kind] == :direction_choice_required
+  end
+
   private
 
   def replay
+    @last_reply = nil
     return MatchController.new unless started?
 
     match = start_like_before
@@ -19,6 +27,10 @@ class GameRecord < ApplicationRecord
       side = match.next_arranger
       seeds = side == :north ? north_seeds : south_seeds
       match.submit_arrangement(side, seeds.split.map(&:to_i)) if seeds
+    end
+    move_records.order(:id).each do |move|
+      @last_reply = match.make_move(move.pit)
+      move.directions.to_s.split.each { |direction| @last_reply = match.submit_direction(direction.to_sym) }
     end
     match
   end

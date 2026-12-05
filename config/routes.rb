@@ -15,6 +15,8 @@ Rails.application.routes.draw do
     member do
       post :join
       post :arrange
+      post :move
+      post :direction
     end
   end
 end
