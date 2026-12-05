@@ -1,0 +1,23 @@
+<h1>Omweso</h1>
+
+<%= button_to "New game", games_path %>
+
+<h2>Your games</h2>
+<% if @my_games.empty? %>
+  <p>None yet.</p>
+<% end %>
+<ul>
+  <% @my_games.each do |game| %>
+    <li><%= link_to "Game #{game[:id]}", game_path(game[:id]) %> (you are <%= game[:side].capitalize %>)</li>
+  <% end %>
+</ul>
+
+<h2>Games waiting for an opponent</h2>
+<% if @open_games.empty? %>
+  <p>None right now.</p>
+<% end %>
+<ul>
+  <% @open_games.each do |id| %>
+    <li>Game <%= id %> <%= button_to "Join as South", join_game_path(id) %></li>
+  <% end %>
+</ul>
