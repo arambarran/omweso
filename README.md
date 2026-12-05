@@ -1,8 +1,5 @@
 # WebOmweso
 
-**CIS*3260 F26 · Group 12**  
-Milestone 4: Client-Server Design
-
 A Ruby on Rails implementation of Omweso, a two-player strategy board game. Players join a game from separate browsers, arrange their seeds, and take turns sowing and capturing seeds on a shared board.
 
 ## Local Setup
@@ -12,16 +9,52 @@ A Ruby on Rails implementation of Omweso, a two-player strategy board game. Play
 - SQLite
 
 ```bash
+bundle config set --local path 'vendor/bundle'
 bundle install
 bin/rails db:prepare
+```
+
+## Start, Stop, and Restart
+
+Run these commands from the project directory after setup.
+
+**Locally:**
+
+```bash
 bin/rails server -p 36120
 ```
 
-Open [localhost:36120](http://localhost:36120).
+Open [localhost:36120](http://localhost:36120). Stop with **Ctrl+C**.
+
+**School server** (campus network or VPN; replace the username and path):
+
+```bash
+ssh YOUR_USERNAME@cis3260.socs.uoguelph.ca
+cd /path/to/WebOmweso
+nohup bin/rails server -b 0.0.0.0 -p 36120 > log/server.log 2>&1 < /dev/null &
+```
+
+This keeps running after you disconnect from SSH.
+
+- **Stop the background server:** `kill -TERM "$(cat tmp/pids/server.pid)"`
+- **Restart a running server (either machine):** `bin/rails restart` from another terminal in the project directory.
+- **Start again after stopping:** rerun the relevant start command above.
+- **View school-server output:** `tail -n 50 log/server.log`
+
+## Playing
+
+1. Open the app in two different browsers, or a normal window and a private window.
+2. Select **New game** to take North. In the other window, select **Join as South**.
+3. Arrange seeds when prompted: eight non-negative whole numbers per row, totalling 32 across both rows. The randomly selected starter arranges first.
+4. On your turn, enter a pit containing at least two seeds and select **Sow**. Choose **Normal** or **Reverse** when prompted.
+
+Each browser keeps its seat in a session cookie; no accounts are required. Game pages update automatically through Action Cable.
 
 ## Deployment
 
 [cis3260.socs.uoguelph.ca:36120](http://cis3260.socs.uoguelph.ca:36120)
+
+Access through the campus network or VPN.
 
 ## M3 Design
 
@@ -30,12 +63,23 @@ Open [localhost:36120](http://localhost:36120).
 
 ## Application Model
 
-- Game logic: `lib/omweso`
-- Rails loader: `config/initializers/omweso.rb`
-- Original terminal interface: `ruby omweso.rb`
+| Component | Location |
+| --- | --- |
+| M3 game logic | [`lib/omweso/`](lib/omweso/) |
+| Game logic facade | [`MatchController`](lib/omweso/match_controller.rb) |
+| Rails loader | [`config/initializers/omweso.rb`](config/initializers/omweso.rb) |
+| Saved games and moves | [`GameRecord`](app/models/game_record.rb), [`MoveRecord`](app/models/move_record.rb) |
+| Player actions | [`GamesController`](app/controllers/games_controller.rb) |
+| Board display | [`GamesHelper#board_text`](app/helpers/games_helper.rb), using the M3 `Presentation` class |
+
+Rails stores the starter, seed arrangements, moves, and direction choices. Each request reconstructs the game through `MatchController`; the board itself is not stored.
+
+Original terminal interface: `ruby omweso.rb`.
 
 ## Code Source
 
+Application Model implementation:
+
 - [ ] Our code
-- [x] Our implementation team's code (Group 7)
+- [x] Our implementation team's M3 code (Group 7), used unchanged
 - [ ] AI-generated code
