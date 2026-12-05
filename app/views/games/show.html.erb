@@ -20,6 +20,18 @@
     <p><%= f.label :second_row, "Row #{rows[1]} (pits 1-8)" %><br><%= f.text_field :second_row, required: true %></p>
     <%= f.submit "Submit arrangement" %>
   <% end %>
+<% elsif @step == :move %>
+  <%= form_with url: move_game_path(@game_id) do |f| %>
+    <%= f.label :pit, "Pit to sow from (for example c3)" %>
+    <%= f.text_field :pit, required: true, size: 4, autofocus: true %>
+    <%= f.submit "Sow" %>
+  <% end %>
+<% elsif @step == :choose_direction %>
+  <p>Both directions are legal from <%= @waiting_pit %>.</p>
+  <div class="actions">
+    <%= button_to "Normal", direction_game_path(@game_id), params: { direction: "normal" } %>
+    <%= button_to "Reverse", direction_game_path(@game_id), params: { direction: "reverse" } %>
+  </div>
 <% elsif @step == :wait %>
   <p>Waiting for the other player.</p>
 <% end %>
