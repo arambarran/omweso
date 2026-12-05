@@ -12,6 +12,16 @@
   <%= button_to "Join as South", join_game_path(@game_id) %>
 <% elsif @step == :wait_for_opponent %>
   <p>Waiting for an opponent to join.</p>
+<% elsif @step == :arrange %>
+  <% rows = @side == :north ? %w[a b] : %w[c d] %>
+  <p><%= @side.to_s.capitalize %>, arrange your 32 Seeds.</p>
+  <%= form_with url: arrange_game_path(@game_id) do |f| %>
+    <p><%= f.label :first_row, "Row #{rows[0]} (pits 1-8)" %><br><%= f.text_field :first_row, required: true %></p>
+    <p><%= f.label :second_row, "Row #{rows[1]} (pits 1-8)" %><br><%= f.text_field :second_row, required: true %></p>
+    <%= f.submit "Submit arrangement" %>
+  <% end %>
+<% elsif @step == :wait %>
+  <p>Waiting for the other player.</p>
 <% end %>
 
 <p><%= link_to "Back to games", root_path %></p>
