@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_10_170414) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_10_191112) do
   create_table "game_records", force: :cascade do |t|
     t.string "starter"
     t.string "north_seeds"
@@ -30,7 +30,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_10_170414) do
 
   create_table "players", force: :cascade do |t|
     t.string "username", null: false
-    t.string "password", null: false
+    t.string "password_digest", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["username"], name: "index_players_on_username", unique: true

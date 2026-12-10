@@ -7,7 +7,7 @@ class SessionsController < ApplicationController
 
   def create
     player = Player.find_by(username: params[:username].to_s.strip)
-    if player && player.password == params[:password]
+    if player&.authenticate(params[:password])
       session[:player_id] = player.id
       redirect_to root_path, notice: "Signed in as #{player.username}."
     else
