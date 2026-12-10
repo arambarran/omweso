@@ -48,7 +48,7 @@ This keeps running after you disconnect from SSH.
 3. Arrange seeds when prompted: eight non-negative whole numbers per row, totalling 32 across both rows. The randomly selected starter arranges first.
 4. On your turn, enter a pit containing at least two seeds and select **Sow**. Choose **Normal** or **Reverse** when prompted.
 
-Each browser keeps its seat in a session cookie; no accounts are required. Game pages update automatically through Action Cable.
+Each browser keeps its seat in a session cookie; no accounts are required. Game pages update automatically through Action Cable. Pages that are waiting for the other player also refresh themselves every 20 seconds, so a missed push doesn't leave a page out of date.
 
 ## Deployment
 
@@ -73,8 +73,6 @@ Access through the campus network or VPN.
 | Board display | [`GamesHelper#board_text`](app/helpers/games_helper.rb), using the M3 `Presentation` class |
 
 Rails stores the starter, seed arrangements, moves, and direction choices. Each request reconstructs the game through `MatchController`; the board itself is not stored.
-
-For the M4 controller class diagram, show `GameRecord` calling `MatchController#start_game(starter: nil)`. This extends the M3 facade with an optional starter for replay. When the second player joins, Rails calls `start_game` without a starter and saves the randomly selected side in `game_records.starter`. During replay, `GameRecord` passes the saved side to `start_game` before applying arrangements and moves.
 
 Original terminal interface: `ruby omweso.rb`.
 

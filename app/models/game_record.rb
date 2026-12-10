@@ -2,7 +2,12 @@
 # The game logic already defines Game, so persistence uses GameRecord.
 class GameRecord < ApplicationRecord
   has_many :move_records, dependent: :destroy
-  validates :starter, inclusion: { in: %w[north south] }, allow_nil: true
+
+  WRITE_LOCK = Mutex.new
+
+  def exclusive_lock(&block)
+    WRITE_LOCK.synchronize { with_lock(&block)}
+  end
 
   broadcasts_refreshes_to ->(game) { "game_#{game.id}" }
 
@@ -12,6 +17,10 @@ class GameRecord < ApplicationRecord
 
   def match_controller
     @match_controller ||= replay
+  end
+
+  def state_version
+    Digest::MD5.hexdigest([starter, north_seeds, south_seeds, move_records.order(:id).pluck(:id, :directions)].to_json)
   end
 
   def waiting_pit
@@ -25,8 +34,7 @@ class GameRecord < ApplicationRecord
     @last_reply = nil
     return MatchController.new unless started?
 
-    match = MatchController.new
-    match.start_game(starter: starter.to_sym)
+    match = start_like_before
     2.times do
       side = match.next_arranger
       seeds = side == :north ? north_seeds : south_seeds
@@ -37,5 +45,13 @@ class GameRecord < ApplicationRecord
       move.directions.to_s.split.each { |direction| @last_reply = match.submit_direction(direction.to_sym) }
     end
     match
+  end
+
+  # The unchanged facade chooses randomly; retry until the saved starter is chosen.
+  def start_like_before
+    loop do
+      match = MatchController.new
+      return match if match.start_game[:starter].to_s == starter
+    end
   end
 end
