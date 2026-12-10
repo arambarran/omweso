@@ -22,6 +22,7 @@ class GamesController < ApplicationController
     record_seen
     @match = @game.match_controller
     @step = next_step
+    @board_match = @game.visible_match(@side)
     # The other seated Players who have not been seen lately.
     @away_sides = %i[north south].reject { |side| side == @side }.select { |side| @game.away?(side) }
     # A page waiting on someone else reloads itself, in case a refresh message was missed.
@@ -30,7 +31,8 @@ class GamesController < ApplicationController
     @started = @game.started?
     @starter = @game.starter
     @arranging = @started && !@match.next_arranger.nil?
-    @waiting_pit = @game.waiting_pit
+    @waiting_pit = @game.waiting_pit if @step == :choose_direction
+    @opening_turn = @match.board_state&.dig(:phase) == :active && !@game.move_records.exists?
   end
 
   # Called by a seated Player's open Game page every SEEN_EVERY.
@@ -75,6 +77,7 @@ class GamesController < ApplicationController
       end
       result
     end
+    flash[:notice] = "Your seed arrangement was accepted." if accepted?(reply)
     back_to_board("Arrangement", reply)
   rescue ActiveRecord::StatementInvalid => error
     raise unless error.cause.is_a?(SQLite3::BusyException)

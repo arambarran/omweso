@@ -11,8 +11,12 @@
      data-game-presence-check-in-value="<%= @side.present? %>"
      data-game-presence-refresh-value="<%= @refresh %>"></div>
 
+<% if @step == :watch %><p>This game is full. You are watching.</p><% end %>
+<% if @opening_turn %><p role="status">Both players have arranged their seeds. The game has started.</p><% end %>
+
 <% if @started %>
-  <pre class="board"><%= board_text(@match, @waiting_pit) %></pre>
+  <p>North plays rows a and b. South plays rows c and d.</p>
+  <pre class="board"><%= board_text(@board_match, @waiting_pit, prompt: [:move, :choose_direction].include?(@step)) %></pre>
   <% if @arranging %>
     <p><%= @starter.capitalize %> was chosen to start and will arrange first.</p>
   <% end %>
