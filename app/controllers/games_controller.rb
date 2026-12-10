@@ -108,14 +108,6 @@ class GamesController < ApplicationController
     @side = @game.side_for(current_player)
   end
 
-  def seats
-    session[:seats] || {}
-  end
-
-  def take_seat(game, side)
-    session[:seats] = seats.merge(game.id.to_s => side.to_s)
-  end
-
   def next_step
     return (@side ? :wait_for_opponent : :join) unless @game.started?
     return :watch if @side.nil?
