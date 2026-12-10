@@ -4,7 +4,7 @@
 <% if @side %><p>You are <%= @side.to_s.capitalize %>.</p><% end %>
 
 <% if @started %>
-  <pre class="board"><%= board_text(@match) %></pre>
+  <pre class="board"><%= board_text(@match, @waiting_pit) %></pre>
   <% if @arranging %>
     <p><%= @starter.capitalize %> was chosen to start and will arrange first.</p>
   <% end %>
