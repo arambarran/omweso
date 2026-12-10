@@ -3,6 +3,13 @@
 <h1>Game <%= @game_id %></h1>
 <p>North: <%= @game.north_player&.username || "—" %> | South: <%= @game.south_player&.username || "Waiting..." %></p>
 <% if @side %><p>You are <%= @side.to_s.capitalize %>.</p><% end %>
+<% @away_sides.each do |side| %>
+  <p role="status" class="away"><%= away_text(@game, side) %></p>
+<% end %>
+<div hidden data-controller="game-presence"
+     data-game-presence-seen-url-value="<%= seen_game_path(@game_id) %>"
+     data-game-presence-check-in-value="<%= @side.present? %>"
+     data-game-presence-refresh-value="<%= @refresh %>"></div>
 
 <% if @started %>
   <pre class="board"><%= board_text(@match, @waiting_pit) %></pre>

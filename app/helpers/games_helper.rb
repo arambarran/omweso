@@ -12,4 +12,11 @@ module GamesHelper
 
     text.sub(/^(\w+)'s turn\. Choose a pit:$/) { "#{$1}'s turn. Choose a direction:" }
   end
+
+  # "North is away (last seen 7 minutes ago)."
+  def away_text(game, side)
+    seen = game.last_seen_at(side)
+    ago = seen ? "#{time_ago_in_words(seen)} ago" : "a while ago"
+    "#{side.to_s.capitalize} is away (last seen #{ago})."
+  end
 end
