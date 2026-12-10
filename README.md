@@ -74,6 +74,8 @@ Access through the campus network or VPN.
 
 Rails stores the starter, seed arrangements, moves, and direction choices. Each request reconstructs the game through `MatchController`; the board itself is not stored.
 
+For the M4 controller class diagram, show `GameRecord` calling `MatchController#start_game(starter: nil)`. This extends the M3 facade with an optional starter for replay. When the second player joins, Rails calls `start_game` without a starter and saves the randomly selected side in `game_records.starter`. During replay, `GameRecord` passes the saved side to `start_game` before applying arrangements and moves.
+
 Original terminal interface: `ruby omweso.rb`.
 
 ## Code Source

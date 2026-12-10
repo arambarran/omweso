@@ -34,13 +34,15 @@ class MatchController
   end
 
   # Rejects if a game is already being set up or played. Otherwise asks
-  # rules.choose_starter(), creates a new Board and a new Game(board, starter), and returns
-  # an approval naming the starter.
-  # Called by: PlayerInteraction (UC-M1, UC-V1).
-  def start_game
+  # rules.choose_starter() unless restoring with a saved starter. Creates a new Board
+  # and a new Game(board, starter), and returns an approval naming the starter.
+  # Called by: PlayerInteraction (UC-M1, UC-V1) and GameRecord.
+  def start_game(starter: nil)
     return reject('a game is already in progress') if @game && @game.phase != :ended
 
-    starter = @rules.choose_starter
+    starter = @rules.choose_starter if starter.nil?
+    raise ArgumentError, 'starter must be north or south' unless [:north, :south].include?(starter)
+
     board = Board.new
     @game = Game.new(board, starter)
     { kind: :approved, starter: starter }
