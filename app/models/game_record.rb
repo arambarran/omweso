@@ -21,7 +21,10 @@ class GameRecord < ApplicationRecord
   end
 
   def match_controller
-    @match_controller ||= replay
+    return @match_controller if @match_controller
+
+    @match_controller, @last_reply = replay(saved_moves)
+    @match_controller
   end
 
   def waiting_pit
@@ -29,11 +32,22 @@ class GameRecord < ApplicationRecord
     @last_reply[:origin] if @last_reply && @last_reply[:kind] == :direction_choice_required
   end
 
+  # Other viewers see the last completed turn while the mover chooses a direction.
+  def visible_match(side)
+    match = match_controller
+    return match unless waiting_pit && side != match.board_state[:current_side]
+
+    replay(saved_moves[0...-1]).first
+  end
+
   private
 
-  def replay
-    @last_reply = nil
-    return MatchController.new unless started?
+  def saved_moves
+    @saved_moves ||= move_records.order(:id).to_a
+  end
+
+  def replay(moves)
+    return [ MatchController.new, nil ] unless started?
 
     match = MatchController.new
     match.start_game(starter: starter.to_sym)
@@ -42,10 +56,11 @@ class GameRecord < ApplicationRecord
       seeds = side == :north ? north_seeds : south_seeds
       match.submit_arrangement(side, seeds.split.map(&:to_i)) if seeds
     end
-    move_records.order(:id).each do |move|
-      @last_reply = match.make_move(move.pit)
-      move.directions.to_s.split.each { |direction| @last_reply = match.submit_direction(direction.to_sym) }
+    reply = nil
+    moves.each do |move|
+      reply = match.make_move(move.pit)
+      move.directions.to_s.split.each { |direction| reply = match.submit_direction(direction.to_sym) }
     end
-    match
+    [ match, reply ]
   end
 end

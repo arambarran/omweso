@@ -21,11 +21,13 @@ class GamesController < ApplicationController
   def show
     @match = @game.match_controller
     @step = next_step
+    @board_match = @game.visible_match(@side)
     @game_id = @game.id
     @started = @game.started?
     @starter = @game.starter
     @arranging = @started && !@match.next_arranger.nil?
-    @waiting_pit = @game.waiting_pit
+    @waiting_pit = @game.waiting_pit if @step == :choose_direction
+    @opening_turn = @match.board_state&.dig(:phase) == :active && !@game.move_records.exists?
   end
 
   def join
@@ -57,6 +59,7 @@ class GamesController < ApplicationController
       end
       result
     end
+    flash[:notice] = "Your seed arrangement was accepted." if accepted?(reply)
     back_to_board("Arrangement", reply)
   rescue ActiveRecord::StatementInvalid => error
     raise unless error.cause.is_a?(SQLite3::BusyException)
