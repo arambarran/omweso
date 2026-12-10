@@ -2,7 +2,9 @@
 class Player < ApplicationRecord
 
   has_secure_password
-  
+  normalizes :username, with: ->(name) { name.strip }
+  validates :username, presence: true, uniqueness: true
+
   has_many :north_games, class_name: "GameRecord", foreign_key: :north_player_id, dependent: :nullify
   has_many :south_games, class_name: "GameRecord", foreign_key: :south_player_id, dependent: :nullify
 
