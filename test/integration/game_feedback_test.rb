@@ -3,6 +3,12 @@ require "test_helper"
 class GameFeedbackTest < ActionDispatch::IntegrationTest
   test "setup feedback and board visibility across a direction choice" do
     north, south, spectator = 3.times.map { open_session }
+    north.post sign_in_path, params: { username: players(:one).username, password: "password" }
+    north.assert_redirected_to root_path
+    south.post sign_in_path, params: { username: players(:two).username, password: "password" }
+    south.assert_redirected_to root_path
+    spectator.post players_path, params: { player: { username: "spectator", password: "test-password" } }
+    spectator.assert_redirected_to root_path
     north.post games_path
     game = GameRecord.last
     south.post join_game_path(game)

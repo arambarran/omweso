@@ -2,12 +2,22 @@
 # The game logic already defines Game, so persistence uses GameRecord.
 class GameRecord < ApplicationRecord
   has_many :move_records, dependent: :destroy
+  belongs_to :north_player, class_name: "Player", optional: true
+  belongs_to :south_player, class_name: "Player", optional: true
   validates :starter, inclusion: { in: %w[north south] }, allow_nil: true
 
   broadcasts_refreshes_to ->(game) { "game_#{game.id}" }
 
   def started?
     !starter.nil?
+  end
+
+  def side_for(player)
+    return nil unless player
+    return :north if north_player_id == player.id
+    return :south if south_player_id == player.id
+
+    nil
   end
 
   def match_controller

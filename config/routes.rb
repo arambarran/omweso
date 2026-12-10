@@ -11,6 +11,14 @@ Rails.application.routes.draw do
 
   root "games#index"
 
+  # create players objects and player registration screen
+  resources :players, only: [ :create ]
+
+  # sign in routes
+  get "sign_in", to: "sessions#new"
+  post "sign_in", to: "sessions#create"
+  delete "sign_out", to: "sessions#destroy"
+
   resources :games, only: [ :create, :show ] do
     member do
       post :join

@@ -44,12 +44,12 @@ This keeps running after you disconnect from SSH.
 ## Playing
 
 1. Open the app in two different browsers, or a normal window and a private window.
-2. Select **New game** to take North. In the other window, select **Join as South**.
-3. Arrange seeds when prompted: eight non-negative whole numbers per row, totalling 32 across both rows. The randomly selected starter arranges first.
-4. On your turn, enter a pit containing at least two seeds and select **Sow**. Choose **Normal** or **Reverse** when prompted.
+2. Register or sign in as a different player in each window.
+3. Select **New game** to take North. In the other window, select **Join as South**.
+4. Arrange seeds when prompted: eight non-negative whole numbers per row, totalling 32 across both rows. The randomly selected starter arranges first.
+5. On your turn, enter a pit containing at least two seeds and select **Sow**. Choose **Normal** or **Reverse** when prompted.
 
-Each browser keeps its seat in a session cookie; no accounts are required. Game pages update automatically through Action Cable.
-
+Each browser stores the signed-in player in a session cookie, and player seats are saved in the database. Game pages update automatically through Action Cable.
 ## Deployment
 
 [cis3260.socs.uoguelph.ca:36120](http://cis3260.socs.uoguelph.ca:36120)
@@ -71,8 +71,10 @@ Access through the campus network or VPN.
 | Saved games and moves | [`GameRecord`](app/models/game_record.rb), [`MoveRecord`](app/models/move_record.rb) |
 | Player actions | [`GamesController`](app/controllers/games_controller.rb) |
 | Board display | [`GamesHelper#board_text`](app/helpers/games_helper.rb), using the M3 `Presentation` class |
+| Player model | ['Player'](app/models/player.rb) |
+| Sign in / Registration | ['SessionsController'](app/controllers/sessions_controller), ['PlayersController'](app/controllers/players_contoller) |
 
-Rails stores the starter, seed arrangements, moves, and direction choices. Each request reconstructs the game through `MatchController`; the board itself is not stored.
+Rails stores the player accounts, seat assignments (north_player, south_player), starter, seed arrangements, moves, and direction choices. Each request reconstructs the game through `MatchController`; the board itself is not stored.
 
 For the M4 controller class diagram, show `GameRecord` calling `MatchController#start_game(starter: nil)`. This extends the M3 facade with an optional starter for replay. When the second player joins, Rails calls `start_game` without a starter and saves the randomly selected side in `game_records.starter`. During replay, `GameRecord` passes the saved side to `start_game` before applying arrangements and moves.
 

@@ -18,6 +18,16 @@
   </head>
 
   <body>
+
+    
+    <!-- Sign out option if the user is logged in -->
+    <% if current_player %>
+      <nav>
+        <strong><%= current_player.username %></strong>
+        <%= button_to "Sign out", sign_out_path, method: :delete %>
+      </nav>
+    <% end %>
+
     <%= render "layouts/flash" %>
     <%= yield %>
   </body>

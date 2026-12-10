@@ -1,0 +1,45 @@
+<h1>Welcome to Omweso.</h1>
+
+<div class="auth-panels">
+  <section>
+    <h3>Sign in</h3>
+    <%= form_with url: sign_in_path do |form| %>
+      <div class="field">
+        <%= form.label :username, "Username:" %>
+        <%= form.text_field :username, required: true, autofocus: true %>
+      </div>
+
+      <div class="field">
+        <%= form.label :password, "Password:" %>
+        <%= form.password_field :password, required: true %>
+      </div>
+
+      <%= form.submit "Sign in" %>
+    <% end %>
+  </section>
+  <hr>
+  <section>
+    <h3>Register</h3>
+    <% if @player.errors.any? %>
+      <ul>
+        <% @player.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <%= form_with model: @player do |form| %>
+      <div class="field">
+        <%= form.label :username, "Username:" %>
+        <%= form.text_field :username, required: true %>
+      </div>
+
+      <div class="field">
+        <%= form.label :password, "Password:" %>
+        <%= form.password_field :password, required: true %>
+      </div>
+
+      <%= form.submit "Register" %>
+    <% end %>
+  </section>
+</div>
