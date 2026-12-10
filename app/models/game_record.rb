@@ -12,6 +12,14 @@ class GameRecord < ApplicationRecord
     !starter.nil?
   end
 
+  def side_for(player)
+    return nil unless player
+    return :north if north_player_id == player.id
+    return :south if south_player_id == player.id
+
+    nil
+  end
+
   def match_controller
     @match_controller ||= replay
   end

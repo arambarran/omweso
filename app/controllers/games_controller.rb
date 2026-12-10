@@ -1,17 +1,20 @@
 # Handles player requests and persistence; MatchController owns the game rules.
 class GamesController < ApplicationController
+  before_action :require_player
   before_action :load_game, except: [ :index, :create ]
 
   def index
-    @my_games = GameRecord.where(id: seats.keys).order(id: :desc).map do |game|
-      { id: game.id, side: seats[game.id.to_s] }
+    @my_games = current_player.fetchGames.order(id: :desc).map do |game|
+      { id: game.id, side: game.side_for(current_player).to_s }
     end
-    @open_games = GameRecord.where(starter: nil).where.not(id: seats.keys).order(id: :desc).pluck(:id)
+    @open_games = GameRecord.where(starter: nil)
+      .where.not(north_player_id: current_player.id)
+      .order(id: :desc)
+      .pluck(:id)
   end
 
   def create
-    game = GameRecord.create!
-    take_seat(game, :north)
+    game = GameRecord.create!(north_player: current_player)
     redirect_to game_path(game)
   end
 
@@ -26,14 +29,12 @@ class GamesController < ApplicationController
   end
 
   def join
-    joined = @game.with_lock do
-      next false if @game.started? || @side
+    @game.with_lock do
+      next if @game.started? || @game.side_for(current_player)
 
       reply = @game.match_controller.start_game
-      @game.update!(starter: reply[:starter].to_s)
-      true
+      @game.update!(south_player: current_player, starter: reply[:starter].to_s)
     end
-    take_seat(@game, :south) if joined
     redirect_to game_path(@game)
   rescue ActiveRecord::StatementInvalid => error
     # SQLite can reject a concurrent write. Only a committed join receives a seat.
@@ -104,7 +105,7 @@ class GamesController < ApplicationController
 
   def load_game
     @game = GameRecord.find(params[:id])
-    @side = seats[@game.id.to_s]&.to_sym
+    @side = @game.side_for(current_player)
   end
 
   def seats
