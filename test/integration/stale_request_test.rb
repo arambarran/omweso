@@ -7,9 +7,12 @@ class StaleRequestTest < ActionDispatch::IntegrationTest
   setup do
     north = open_session
     south = open_session
+    sign_in(north, players(:one))
+    sign_in(south, players(:two))
     north.post "/games"
     @id = GameRecord.order(:id).last.id
     south.post "/games/#{@id}/join"
+    assert GameRecord.find(@id).started?, "setup: the game did not start"
     starter = GameRecord.find(@id).starter
     @mover, other = starter == "north" ? [ north, south ] : [ south, north ]
     @pit = starter == "north" ? "a1" : "c1"
@@ -34,5 +37,11 @@ class StaleRequestTest < ActionDispatch::IntegrationTest
     before = GameRecord.find(@id).state_version
     @mover.post "/games/#{@id}/move", params: { pit: @pit }
     assert_not_equal before, GameRecord.find(@id).state_version
+  end
+
+  private
+
+  def sign_in(session, player)
+    session.post "/sign_in", params: { username: player.username, password: "password" }
   end
 end
