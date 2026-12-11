@@ -8,6 +8,19 @@ class GameRecord < ApplicationRecord
   def exclusive_lock(&block)
     WRITE_LOCK.synchronize { with_lock(&block)}
   end
+  belongs_to :north_player, class_name: "Player", optional: true
+  belongs_to :south_player, class_name: "Player", optional: true
+  validates :starter, inclusion: { in: %w[north south] }, allow_nil: true
+
+  # A seated Player's page checks in this often while it has the Game open.
+  SEEN_EVERY = 30.seconds
+  # A seated Player who has not been seen for this long is shown as away.
+  AWAY_AFTER = 5.minutes
+  # A waiting Game stays open to join while North was seen this recently.
+  OPEN_FOR = 30.minutes
+
+  # Waiting Games whose North Player still has the Game open.
+  scope :open_to_join, -> { where(starter: nil).where(north_last_seen_at: OPEN_FOR.ago..) }
 
   broadcasts_refreshes_to ->(game) { "game_#{game.id}" }
 
@@ -15,8 +28,49 @@ class GameRecord < ApplicationRecord
     !starter.nil?
   end
 
+  def open_to_join?(now = Time.current)
+    !started? && north_last_seen_at.present? && north_last_seen_at >= now - OPEN_FOR
+  end
+
+  # Records that a side's Player has this Game open, at most once per SEEN_EVERY.
+  # update_columns skips callbacks, so a check-in does not refresh the other page.
+  def seen!(side, now = Time.current)
+    column = last_seen_column(side)
+    last = self[column]
+    return if last && now - last < SEEN_EVERY
+
+    update_columns(column => now)
+  end
+
+  def last_seen_at(side)
+    self[last_seen_column(side)]
+  end
+
+  def seated?(side)
+    side.to_sym == :north ? north_player_id.present? : south_player_id.present?
+  end
+
+  # An empty seat is never away; a seated Player is away once not seen for AWAY_AFTER.
+  def away?(side, now = Time.current)
+    return false unless seated?(side)
+
+    seen = last_seen_at(side)
+    seen.nil? || seen < now - AWAY_AFTER
+  end
+
+  def side_for(player)
+    return nil unless player
+    return :north if north_player_id == player.id
+    return :south if south_player_id == player.id
+
+    nil
+  end
+
   def match_controller
-    @match_controller ||= replay
+    return @match_controller if @match_controller
+
+    @match_controller, @last_reply = replay(saved_moves)
+    @match_controller
   end
 
   def state_version
@@ -28,11 +82,26 @@ class GameRecord < ApplicationRecord
     @last_reply[:origin] if @last_reply && @last_reply[:kind] == :direction_choice_required
   end
 
+  # Other viewers see the last completed turn while the mover chooses a direction.
+  def visible_match(side)
+    match = match_controller
+    return match unless waiting_pit && side != match.board_state[:current_side]
+
+    replay(saved_moves[0...-1]).first
+  end
+
   private
 
-  def replay
-    @last_reply = nil
-    return MatchController.new unless started?
+  def last_seen_column(side)
+    { north: "north_last_seen_at", south: "south_last_seen_at" }.fetch(side.to_sym)
+  end
+
+  def saved_moves
+    @saved_moves ||= move_records.order(:id).to_a
+  end
+
+  def replay(moves)
+    return [ MatchController.new, nil ] unless started?
 
     match = start_like_before
     2.times do
@@ -40,11 +109,12 @@ class GameRecord < ApplicationRecord
       seeds = side == :north ? north_seeds : south_seeds
       match.submit_arrangement(side, seeds.split.map(&:to_i)) if seeds
     end
-    move_records.order(:id).each do |move|
-      @last_reply = match.make_move(move.pit)
-      move.directions.to_s.split.each { |direction| @last_reply = match.submit_direction(direction.to_sym) }
+    reply = nil
+    moves.each do |move|
+      reply = match.make_move(move.pit)
+      move.directions.to_s.split.each { |direction| reply = match.submit_direction(direction.to_sym) }
     end
-    match
+    [ match, reply ]
   end
 
   # The unchanged facade chooses randomly; retry until the saved starter is chosen.
