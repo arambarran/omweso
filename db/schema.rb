@@ -10,13 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_10_191112) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_10_230000) do
   create_table "game_records", force: :cascade do |t|
     t.string "starter"
     t.string "north_seeds"
     t.string "south_seeds"
     t.integer "north_player_id"
     t.integer "south_player_id"
+    t.datetime "north_last_seen_at"
+    t.datetime "south_last_seen_at"
     t.index ["north_player_id"], name: "index_game_records_on_north_player_id"
     t.index ["south_player_id"], name: "index_game_records_on_south_player_id"
   end

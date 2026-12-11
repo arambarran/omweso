@@ -7,21 +7,26 @@ class GamesController < ApplicationController
     @my_games = current_player.fetchGames.order(id: :desc).map do |game|
       { id: game.id, side: game.side_for(current_player).to_s }
     end
-    @open_games = GameRecord.where(starter: nil)
+    @open_games = GameRecord.open_to_join
       .where.not(north_player_id: current_player.id)
       .order(id: :desc)
       .pluck(:id)
   end
 
   def create
-    game = GameRecord.create!(north_player: current_player)
+    game = GameRecord.create!(north_player: current_player, north_last_seen_at: Time.current)
     redirect_to game_path(game)
   end
 
   def show
+    record_seen
     @match = @game.match_controller
     @step = next_step
     @board_match = @game.visible_match(@side)
+    # The other seated Players who have not been seen lately.
+    @away_sides = %i[north south].reject { |side| side == @side }.select { |side| @game.away?(side) }
+    # A page waiting on someone else reloads itself, in case a refresh message was missed.
+    @refresh = %i[join wait_for_opponent wait watch].include?(@step)
     @game_id = @game.id
     @started = @game.started?
     @starter = @game.starter
@@ -30,13 +35,26 @@ class GamesController < ApplicationController
     @opening_turn = @match.board_state&.dig(:phase) == :active && !@game.move_records.exists?
   end
 
+  # Called by a seated Player's open Game page every SEEN_EVERY.
+  def seen
+    return head(:forbidden) unless @side
+
+    record_seen
+    head :no_content
+  end
+
   def join
-    @game.with_lock do
+    reason = @game.with_lock do
       next if @game.started? || @game.side_for(current_player)
+      # Checked under the lock, so a Game cannot expire and be joined at once.
+      next "that game is no longer open" unless @game.open_to_join?
 
       reply = @game.match_controller.start_game
-      @game.update!(south_player: current_player, starter: reply[:starter].to_s)
+      @game.update!(south_player: current_player, starter: reply[:starter].to_s,
+                    south_last_seen_at: Time.current)
+      nil
     end
+    flash[:alert] = "Join rejected: #{reason}." if reason
     redirect_to game_path(@game)
   rescue ActiveRecord::StatementInvalid => error
     # SQLite can reject a concurrent write. Only a committed join receives a seat.
@@ -109,6 +127,13 @@ class GamesController < ApplicationController
   def load_game
     @game = GameRecord.find(params[:id])
     @side = @game.side_for(current_player)
+  end
+
+  def record_seen
+    @game.seen!(@side) if @side
+  rescue ActiveRecord::StatementInvalid => error
+    # A busy database only skips this check-in; the next one tries again.
+    raise unless error.cause.is_a?(SQLite3::BusyException)
   end
 
   def next_step

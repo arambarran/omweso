@@ -25,6 +25,7 @@ Rails.application.routes.draw do
       post :arrange
       post :move
       post :direction
+      post :seen
     end
   end
 end
