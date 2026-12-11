@@ -30,12 +30,14 @@
   <% rows = @side == :north ? %w[a b] : %w[c d] %>
   <p><%= @side.to_s.capitalize %>, arrange your 32 Seeds.</p>
   <%= form_with url: arrange_game_path(@game_id) do |f| %>
+    <%= hidden_field_tag :version, @version %>
     <p><%= f.label :first_row, "Row #{rows[0]} (pits 1-8)" %><br><%= f.text_field :first_row, required: true %></p>
     <p><%= f.label :second_row, "Row #{rows[1]} (pits 1-8)" %><br><%= f.text_field :second_row, required: true %></p>
     <%= f.submit "Submit arrangement" %>
   <% end %>
 <% elsif @step == :move %>
   <%= form_with url: move_game_path(@game_id) do |f| %>
+    <%= hidden_field_tag :version, @version %>
     <%= f.label :pit, "Pit to sow from" %>
     <%= f.text_field :pit, required: true, size: 4, autofocus: true %>
     <%= f.submit "Sow" %>
@@ -43,11 +45,12 @@
 <% elsif @step == :choose_direction %>
   <p>Both directions are legal from <%= @waiting_pit %>.</p>
   <div class="actions">
-    <%= button_to "Normal", direction_game_path(@game_id), params: { direction: "normal" } %>
-    <%= button_to "Reverse", direction_game_path(@game_id), params: { direction: "reverse" } %>
+    <%= button_to "Normal", direction_game_path(@game_id), params: { direction: "normal", version: @version } %>
+    <%= button_to "Reverse", direction_game_path(@game_id), params: { direction: "reverse", version: @version } %>
   </div>
 <% elsif @step == :wait %>
   <p>Waiting for the other player.</p>
 <% end %>
+
 
 <p><%= link_to "Back to games", root_path %></p>
