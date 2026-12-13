@@ -3,6 +3,8 @@ class GamesController < ApplicationController
   before_action :require_player
   before_action :load_game, except: [ :index, :create ]
 
+  STALE_MESSAGE = "the game changed since your page loaded; check the board and try again"
+
   def index
     @my_games = current_player.fetchGames.order(id: :desc).map do |game|
       { id: game.id, side: game.side_for(current_player).to_s }
@@ -33,6 +35,7 @@ class GamesController < ApplicationController
     @arranging = @started && !@match.next_arranger.nil?
     @waiting_pit = @game.waiting_pit if @step == :choose_direction
     @opening_turn = @match.board_state&.dig(:phase) == :active && !@game.move_records.exists?
+    @version = @game.state_version
   end
 
   # Called by a seated Player's open Game page every SEEN_EVERY.
@@ -44,7 +47,7 @@ class GamesController < ApplicationController
   end
 
   def join
-    reason = @game.with_lock do
+    reason = @game.exclusive_lock do
       next if @game.started? || @game.side_for(current_player)
       # Checked under the lock, so a Game cannot expire and be joined at once.
       next "that game is no longer open" unless @game.open_to_join?
@@ -69,7 +72,8 @@ class GamesController < ApplicationController
     return back_to_board("Arrangement", reject("you are not playing in this game")) if @side.nil?
 
     seeds = rows.flatten.join(" ")
-    reply = @game.with_lock do
+    reply = @game.exclusive_lock do
+      next reject(STALE_MESSAGE) unless fresh?
       # Rebuild after locking so an approved arrangement cannot be overwritten.
       result = @game.match_controller.submit_arrangement(@side, seeds.split.map(&:to_i))
       if accepted?(result)
@@ -86,8 +90,9 @@ class GamesController < ApplicationController
   end
 
   def move
-    reply = @game.with_lock do
+    reply = @game.exclusive_lock do
       @match = @game.match_controller
+      next reject(STALE_MESSAGE) unless fresh?
       next reject("it is not your turn") unless my_turn?
 
       pit = params[:pit].to_s.strip.downcase
@@ -103,8 +108,9 @@ class GamesController < ApplicationController
   end
 
   def direction
-    reply = @game.with_lock do
+    reply = @game.exclusive_lock do
       @match = @game.match_controller
+      next reject(STALE_MESSAGE) unless fresh?
       next reject("it is not your turn") unless my_turn?
 
       choice = %w[normal reverse].include?(params[:direction]) ? params[:direction] : nil
@@ -155,6 +161,11 @@ class GamesController < ApplicationController
 
   def my_turn?
     @side && @side == @match.board_state&.dig(:current_side)
+  end
+
+  #The browsers send version of their page shown, a mismatch means the page is stale
+  def fresh?
+    params[:version].blank? || params[:version] == @game.state_version
   end
 
   def rows_ok?(rows)
