@@ -103,7 +103,8 @@ class GameRecord < ApplicationRecord
   def replay(moves)
     return [ MatchController.new, nil ] unless started?
 
-    match = start_like_before
+    match = MatchController.new
+    match.start_game(starter: starter.to_sym)
     2.times do
       side = match.next_arranger
       seeds = side == :north ? north_seeds : south_seeds
@@ -117,11 +118,4 @@ class GameRecord < ApplicationRecord
     [ match, reply ]
   end
 
-  # The unchanged facade chooses randomly; retry until the saved starter is chosen.
-  def start_like_before
-    loop do
-      match = MatchController.new
-      return match if match.start_game[:starter].to_s == starter
-    end
-  end
 end
