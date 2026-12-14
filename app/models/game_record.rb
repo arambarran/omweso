@@ -108,7 +108,6 @@ class GameRecord < ApplicationRecord
 
     match = MatchController.new
     match.start_game(starter: starter.to_sym)
-    
     2.times do
       side = match.next_arranger
       seeds = side == :north ? north_seeds : south_seeds
