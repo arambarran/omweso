@@ -24,6 +24,9 @@ class GameRecord < ApplicationRecord
 
   broadcasts_refreshes_to ->(game) { "game_#{game.id}" }
 
+  after_create_commit { Turbo::StreamsChannel.broadcast_refresh_to("games") }
+  after_update_commit(if: :saved_change_to_starter?) { Turbo::StreamsChannel.broadcast_refresh_to("games") }
+
   def started?
     !starter.nil?
   end
