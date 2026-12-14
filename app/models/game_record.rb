@@ -24,6 +24,9 @@ class GameRecord < ApplicationRecord
 
   broadcasts_refreshes_to ->(game) { "game_#{game.id}" }
 
+  after_create_commit { Turbo::StreamsChannel.broadcast_refresh_to("games") }
+  after_update_commit(if: :saved_change_to_starter?) { Turbo::StreamsChannel.broadcast_refresh_to("games") }
+
   def started?
     !starter.nil?
   end
@@ -103,7 +106,9 @@ class GameRecord < ApplicationRecord
   def replay(moves)
     return [ MatchController.new, nil ] unless started?
 
-    match = start_like_before
+    match = MatchController.new
+    match.start_game(starter: starter.to_sym)
+    
     2.times do
       side = match.next_arranger
       seeds = side == :north ? north_seeds : south_seeds
@@ -117,11 +122,4 @@ class GameRecord < ApplicationRecord
     [ match, reply ]
   end
 
-  # The unchanged facade chooses randomly; retry until the saved starter is chosen.
-  def start_like_before
-    loop do
-      match = MatchController.new
-      return match if match.start_game[:starter].to_s == starter
-    end
-  end
 end
